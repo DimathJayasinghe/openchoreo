@@ -205,6 +205,98 @@ spec:
 `,
 		},
 		{
+			name: "add before every element matched by a filter",
+			initial: `
+spec:
+  items:
+    - k: x
+    - k: other
+    - k: x
+`,
+			operations: []JSONPatchOperation{
+				{
+					Op:    "add",
+					Path:  "/spec/items[?(@.k=='x')]",
+					Value: map[string]any{"k": "NEW"},
+				},
+			},
+			want: `
+spec:
+  items:
+    - k: NEW
+    - k: x
+    - k: other
+    - k: NEW
+    - k: x
+`,
+		},
+		{
+			name: "add before every element with a wildcard",
+			initial: `
+spec:
+  tolerations:
+    - key: a
+    - key: b
+    - key: c
+`,
+			operations: []JSONPatchOperation{
+				{
+					Op:    "add",
+					Path:  "/spec/tolerations/[*]",
+					Value: map[string]any{"key": "new"},
+				},
+			},
+			want: `
+spec:
+  tolerations:
+    - key: new
+    - key: a
+    - key: new
+    - key: b
+    - key: new
+    - key: c
+`,
+		},
+		{
+			name: "add before matched elements in nested arrays",
+			initial: `
+spec:
+  containers:
+    - name: app
+      env:
+        - name: X
+        - name: KEEP
+        - name: X
+    - name: sidecar
+      env:
+        - name: KEEP
+        - name: X
+`,
+			operations: []JSONPatchOperation{
+				{
+					Op:    "add",
+					Path:  "/spec/containers/[*]/env[?(@.name=='X')]",
+					Value: map[string]any{"name": "NEW"},
+				},
+			},
+			want: `
+spec:
+  containers:
+    - name: app
+      env:
+        - name: NEW
+        - name: X
+        - name: KEEP
+        - name: NEW
+        - name: X
+    - name: sidecar
+      env:
+        - name: KEEP
+        - name: NEW
+        - name: X
+`,
+		},
+		{
 			name: "mergeShallow annotations without clobbering existing",
 			initial: `
 spec:

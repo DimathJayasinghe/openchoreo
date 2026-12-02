@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -96,9 +97,10 @@ func applyRFC6902(target map[string]any, op, rawPath string, value any) error {
 		return nil
 	}
 
-	// Removing an array element shifts the ones after it, so remove matches from the highest index down.
+	// Removing or inserting an array element shifts the ones after it, so apply matches from the highest index down.
 	// expandPaths returns pointers in ascending order, so reversing them is enough, nested arrays included.
-	if op == opRemove {
+	// An add only inserts when its pointer ends at an array index; appends (/-) and object keys shift nothing.
+	if op == opRemove || (op == opAdd && endsAtArrayIndex(resolved[0])) {
 		slices.Reverse(resolved)
 	}
 
@@ -121,6 +123,12 @@ func applyRFC6902(target map[string]any, op, rawPath string, value any) error {
 // or a wildcard [*]. Both indicate the user expects array elements to exist.
 func containsFilterOrWildcard(path string) bool {
 	return filterOrWildcardPattern.MatchString(path)
+}
+
+// endsAtArrayIndex reports whether a resolved JSON pointer's last segment is an array index.
+func endsAtArrayIndex(pointer string) bool {
+	_, err := strconv.Atoi(pointer[strings.LastIndex(pointer, "/")+1:])
+	return err == nil
 }
 
 // applyMergeShallow applies a shallow merge operation, overlaying top-level keys
